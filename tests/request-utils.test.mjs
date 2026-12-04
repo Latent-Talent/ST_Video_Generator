@@ -5,9 +5,9 @@ const marker='[STVG:unique]';
 const image=url=>({type:'image_url', image_url:{url}});
 const text=text=>({type:'text',text});
 const request=()=>({type:'quiet',seed:12,messages:[{role:'user',content:[text('History'),image('newest')]},{role:'system',content:`Create prompt\n${marker}`} ]});
-test('selected older image is the only image and seed is omitted',()=>{
-    const r=request(); assert.equal(prepareVideoPromptRequest(r,marker,'selected-old'),true);
-    assert.equal('seed' in r,false);
+test('selected older image is the only image and a fresh seed replaces the fixed seed',()=>{
+    const r=request(); assert.equal(prepareVideoPromptRequest(r,marker,'selected-old',()=>0.5),true);
+    assert.equal(r.seed,1073741824);
     assert.equal(r.messages[0].content,'History'); assert.equal(r.messages[1].content,'Create prompt');
     assert.deepEqual(r.messages.flatMap(m=>Array.isArray(m.content)?m.content.filter(p=>p.type==='image_url'):[]),[image('selected-old')]);
 });
@@ -51,4 +51,15 @@ test('invalid workflows do not reach the server', async () => {
 test('workflow save propagates HTTP and transport failures', async () => {
     await assert.rejects(saveWorkflowFile(async () => ({ok:false,text:async()=> 'disk full'}), {}, 'video.json', '{}'), /disk full/);
     await assert.rejects(saveWorkflowFile(async () => {throw new Error('offline');}, {}, 'video.json', '{}'), /offline/);
+});
+
+test('each matching video prompt request receives a new nonnegative 31-bit seed',()=>{
+    const words=[0, 0.5, 1 - Number.EPSILON];
+    const random=()=>words.shift();
+    const requests=[request(),request(),request()];
+    delete requests[0].seed;
+    requests[1].seed=-1;
+    for(const r of requests) assert.equal(prepareVideoPromptRequest(r,marker,null,random),true);
+    assert.deepEqual(requests.map(r=>r.seed),[0,1073741824,2147483647]);
+    for(const r of requests) assert.ok(Number.isInteger(r.seed) && r.seed>=0 && r.seed<=0x7fffffff);
 });

@@ -31,17 +31,17 @@ function fixture({observe=true, load=null, api='openai'}={}) {
     vm.runInContext(script+'\nglobalThis.underTest={promptForMode,quietGenerate};',sandbox);
     return {...sandbox.underTest,calls,outgoing,logs,listeners};
 }
-test('selected first frame is the only outgoing image, with verbatim continuity and random seed omission',async()=>{
+test('selected first frame is the only outgoing image, with verbatim continuity and explicit random seed',async()=>{
     const f=fixture(); assert.equal(await f.promptForMode('scene','',FRAME,true),'generated prompt');
     assert.equal(images(f.outgoing[0]).length,1); assert.equal(images(f.outgoing[0])[0].image_url.url,FRAME);
     assert.ok(f.outgoing[0].messages[1].content.includes(helpers.FIRST_FRAME_CONTINUITY));
-    assert.equal(f.outgoing[0].messages[0].content,'RP history'); assert.equal('seed' in f.outgoing[0],false);
+    assert.equal(f.outgoing[0].messages[0].content,'RP history'); assert.ok(Number.isInteger(f.outgoing[0].seed) && f.outgoing[0].seed >= 0 && f.outgoing[0].seed <= 0x7fffffff);
     assert.equal(f.listeners.size,0); assert.ok(!JSON.stringify(f.logs).includes(FRAME));
 });
 test('unchecked image inclusion is text-only even when a first frame is selected',async()=>{
     const f=fixture(); await f.promptForMode('scene','',FRAME,false);
     assert.equal(images(f.outgoing[0]).length,0); assert.ok(!f.calls[0].quietPrompt.includes(helpers.FIRST_FRAME_CONTINUITY));
-    assert.equal('seed' in f.outgoing[0],false); assert.equal(f.listeners.size,0);
+    assert.ok(Number.isInteger(f.outgoing[0].seed) && f.outgoing[0].seed >= 0 && f.outgoing[0].seed <= 0x7fffffff); assert.equal(f.listeners.size,0);
 });
 test('unobserved outgoing request cannot be accepted',async()=>{
     const f=fixture({observe:false});await assert.rejects(f.promptForMode('scene','',FRAME,true),/Could not verify/);assert.equal(f.listeners.size,0);
@@ -74,4 +74,13 @@ test('review frame changes regenerate only when image inclusion is enabled and t
 test('non-chat-completion API rejects requested vision but supports text-only',async()=>{
     const f=fixture({api:'textgenerationwebui'});await assert.rejects(f.promptForMode('scene','',FRAME,true),/Chat Completion/);assert.equal(f.calls.length,0);
     assert.equal(await f.promptForMode('scene','',FRAME,false),'generated prompt');
+});
+
+test('successive LLM requests carry explicit random seeds with or without a first frame',async()=>{
+    const f=fixture();
+    await f.promptForMode('scene','',FRAME,true);
+    await f.promptForMode('scene','',FRAME,false);
+    assert.equal(f.outgoing.length,2);
+    for(const r of f.outgoing) assert.ok(Number.isInteger(r.seed) && r.seed>=0 && r.seed<=0x7fffffff);
+    assert.equal(f.listeners.size,0);
 });

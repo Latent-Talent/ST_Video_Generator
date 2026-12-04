@@ -1,11 +1,12 @@
 // Pure helpers: shared by the extension and its Node regression tests.
-export function prepareVideoPromptRequest(data, marker, image) {
+export function prepareVideoPromptRequest(data, marker, image, random = Math.random) {
     if (data?.type !== 'quiet' || !Array.isArray(data.messages)) return false;
     const texts = content => typeof content === 'string' ? [content] : Array.isArray(content) ? content.filter(p => p?.type === 'text').map(p => p.text) : [];
     if (!data.messages.some(m => texts(m?.content).some(t => typeof t === 'string' && t.includes(marker)))) return false;
-    // Omission is the OpenAI-compatible random-seed contract. Do not send -1
-    // or change the saved SillyTavern seed. Unrelated requests remain untouched.
-    delete data.seed;
+    // Send a fresh nonnegative 31-bit seed for each matching LLM request.
+    // This avoids backend-specific missing/-1 semantics without changing
+    // regular chat settings or the independent ComfyUI video seed.
+    data.seed = Math.floor(random() * 0x80000000);
     data.messages = data.messages.map(m => {
         if (typeof m.content === 'string') return {...m, content: m.content.replaceAll(marker, '').trim()};
         if (!Array.isArray(m.content)) return m;
