@@ -1,3 +1,10 @@
+# v0.1.57 — merged first-frame options and workflow saving
+
+- Restores **Include first frame with LLM request** from the original v0.1.54–0.1.56 releases. Turning it off produces text-only LLM prompts while preserving the selected frame for ComfyUI; changing the frame in review does not regenerate a text-only prompt.
+- Restores the original authoritative `<Picture 1>` continuity guidance verbatim. Keeps the GitHub request-boundary implementation: only the selected frame is sent, prior image parts are removed, and the LLM seed is omitted. A vision-capable Chat Completion connection is required for image prompts; the native inline-image toggle is not required by this path.
+- Validates PNG/JPEG/WebP base64 data URLs and the 12 MiB decoded size limit, including existing data URLs. Keeps private image URLs and full prompt content out of extension diagnostics.
+- Preserves v0.1.55 shared workflow-file saving and rollback of unsaved placeholder edits, as well as review state, concurrency, and chat identity fixes. Settings HTML loads relative to the installed extension, independent of folder name.
+
 # v0.1.55 — persistent workflow editing
 
 - Edit Workflow → Save now writes the selected workflow JSON file through SillyTavern’s native image-generation workflow API. Both extensions see the same saved file.

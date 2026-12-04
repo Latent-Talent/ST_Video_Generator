@@ -44,3 +44,34 @@ export async function saveWorkflowFile(fetcher, headers, fileName, draft) {
     });
     if (!response.ok) throw new Error(`Failed to save workflow: ${await response.text()}`);
 }
+
+// First-frame behavior merged from the v0.1.56 source package.
+export const FIRST_FRAME_CONTINUITY = `The supplied <Picture 1> is the **exact FIRST FRAME** of the target video.
+
+Treat the image as authoritative for visible identity, facial and bodily appearance, clothing, pose, composition, environment, lighting, object placement, and spatial relationships at the opening.
+
+- Begin with the precise visual state established by the image.
+- Use the RP conversation to determine how the visible subjects and environment should develop from that state.
+- Resolve discrepancies by prioritizing the image for visible starting conditions and the RP chat for narrative intentions and subsequent behavior.
+- Do not verbally reset, replace, or reconstruct the first frame.
+- Keep visual identities, clothing, lighting, scene geometry, and object continuity stable unless the roleplay explicitly supports a change.
+- If the RP references something not visible in the image, introduce it only when physically plausible and narratively relevant.
+- Do not assume that every character mentioned in the RP is visible or present in the scene.`;
+
+export function firstFramePromptContext(instruction, frame, include) {
+    if (include && !frame) throw new Error('Include first frame with LLM request is enabled, but no first-frame image is selected.');
+    return {instruction: include ? `${instruction}\n\n${FIRST_FRAME_CONTINUITY}` : instruction, image: include ? frame : null};
+}
+
+export function shouldRegenerateForFrame(mode, previous, next, regenerate, include) {
+    return Boolean(regenerate && include && previous !== next && !['free','raw_last','reroll'].includes(mode));
+}
+
+export function validateFirstFrameDataUrl(value) {
+    const match = /^data:image\/(?:png|jpeg|webp);base64,([A-Za-z0-9+/]+={0,2})$/i.exec(String(value || ''));
+    if (!match || match[1].length % 4 !== 0) throw new Error('The selected first frame must be a PNG, JPEG or WebP base64 image.');
+    const payload = match[1];
+    const bytes = payload.length / 4 * 3 - (payload.endsWith('==') ? 2 : payload.endsWith('=') ? 1 : 0);
+    if (!bytes || bytes > 12 * 1024 * 1024) throw new Error('The selected first frame is empty or exceeds the 12 MiB image limit.');
+    return value;
+}
