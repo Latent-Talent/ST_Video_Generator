@@ -514,6 +514,7 @@ function setModelLookupStatus(kind, message, isError=false) {
     const el = document.getElementById(`stvg_${kind}_model_status`);
     if (!el) return;
     el.textContent = message;
+    el.hidden = !message;
     el.classList.toggle('stvg-error', Boolean(isError));
 }
 
@@ -556,10 +557,7 @@ async function refreshComfyModelSelector(kind) {
             save();
         }
 
-        setModelLookupStatus(
-            kind,
-            `${values.length} model${values.length === 1 ? '' : 's'} from ComfyUI models/${config.folder}.`,
-        );
+        setModelLookupStatus(kind, '');
     } catch (e) {
         setSelectOptions(config.id, [], String(s[config.key] || ''), config.placeholder);
         setModelLookupStatus(

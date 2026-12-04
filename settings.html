@@ -32,21 +32,21 @@
       <select id="stvg_video_model" class="text_pole"></select>
       <button id="stvg_refresh_video_models" class="menu_button stvg-icon-button" type="button" title="Refresh diffusion models"><i class="fa-solid fa-rotate"></i></button>
     </div>
-    <div id="stvg_video_model_status" class="stvg-note">ComfyUI <code>models/diffusion_models</code> → <code>%video_model%</code>.</div>
+    <div id="stvg_video_model_status" class="stvg-note" hidden></div>
 
     <div class="stvg-field-label">CLIP / Text Encoder</div>
     <div class="stvg-inline-control">
       <select id="stvg_clip_model" class="text_pole"></select>
       <button id="stvg_refresh_clip_models" class="menu_button stvg-icon-button" type="button" title="Refresh text encoders"><i class="fa-solid fa-rotate"></i></button>
     </div>
-    <div id="stvg_clip_model_status" class="stvg-note">ComfyUI <code>models/text_encoders</code> → <code>%clip_model%</code>.</div>
+    <div id="stvg_clip_model_status" class="stvg-note" hidden></div>
 
     <div class="stvg-field-label">Enhancer</div>
     <div class="stvg-inline-control">
       <select id="stvg_enhancer_model" class="text_pole"></select>
       <button id="stvg_refresh_enhancer_models" class="menu_button stvg-icon-button" type="button" title="Refresh enhancer models"><i class="fa-solid fa-rotate"></i></button>
     </div>
-    <div id="stvg_enhancer_model_status" class="stvg-note">Independent ComfyUI <code>models/text_encoders</code> lookup → <code>%enhancer%</code>.</div>
+    <div id="stvg_enhancer_model_status" class="stvg-note" hidden></div>
 
     <div class="stvg-paired-controls">
       <div class="stvg-slider-pair-row">
