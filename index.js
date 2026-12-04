@@ -1038,9 +1038,9 @@ async function askPromptSourceInputs(mode='free') {
             <select id="stvg_source_first_mode" class="text_pole">
               <option value="none" ${firstMode === 'none' ? 'selected' : ''}>None</option>
               <option value="last" ${firstMode === 'last' ? 'selected' : ''}>Last image in chat</option>
-              <option value="pick">Selected chat image</option>
+              <option value="pick" hidden disabled>Selected chat image</option>
+              <option value="choose">Select image from chat…</option>
             </select>
-            <button type="button" id="stvg_source_pick" class="menu_button">Select image…</button>
             <img id="stvg_source_first_preview" class="stvg-preview" src="${esc(picked)}">
             <label class="checkbox_label stvg-inline-checkbox">
               <input id="stvg_source_include_image" type="checkbox" checked ${picked ? '' : 'disabled'}>
@@ -1102,11 +1102,13 @@ async function askPromptSourceInputs(mode='free') {
         const choose = async () => {
             if (picking) return;
             picking = true;
+            firstSel.disabled = true;
             try {
                 const x = await chooseChatImage();
                 if (x) { picked = x.url; firstMode = 'pick'; }
             } finally {
                 picking = false;
+                firstSel.disabled = false;
                 firstSel.value = firstMode;
                 refreshPreviews();
             }
@@ -1114,11 +1116,10 @@ async function askPromptSourceInputs(mode='free') {
         firstSel?.addEventListener('change', async () => {
             if (firstSel.value === 'none') { picked = ''; firstMode = 'none'; }
             else if (firstSel.value === 'last') { picked = currentLastImageUrl; firstMode = picked ? 'last' : 'none'; }
-            else if (firstSel.value === 'pick') { await choose(); return; }
+            else if (firstSel.value === 'choose') { await choose(); return; }
             firstSel.value = firstMode;
             refreshPreviews();
         });
-        p.dlg.querySelector('#stvg_source_pick')?.addEventListener('click', choose);
 
         charToggle?.addEventListener('change', () => {
             useCharRef = Boolean(charToggle.checked);
@@ -1285,9 +1286,9 @@ async function askInputs(prompt, mode='free', custom='', initialFirstFrameUrl=''
             <select id="stvg_first_mode" class="text_pole">
               <option value="none" ${firstMode === 'none' ? 'selected' : ''}>None</option>
               <option value="last" ${firstMode === 'last' ? 'selected' : ''}>Last image in chat</option>
-              <option value="pick" ${firstMode === 'pick' ? 'selected' : ''}>Selected chat image</option>
+              <option value="pick" hidden disabled ${firstMode === 'pick' ? 'selected' : ''}>Selected chat image</option>
+              <option value="choose">Select image from chat…</option>
             </select>
-            <button type="button" id="stvg_review_pick" class="menu_button">Select image…</button>
             <img id="stvg_first_preview" class="stvg-preview" src="${esc(first)}">
           </div>
           <div class="stvg-dialog-field-block">
@@ -1323,7 +1324,6 @@ async function askInputs(prompt, mode='free', custom='', initialFirstFrameUrl=''
     const firstPrev = root.querySelector('#stvg_first_preview');
     const charToggle = root.querySelector('#stvg_char_toggle');
     const charPrev = root.querySelector('#stvg_char_preview');
-    const pickButton = root.querySelector('#stvg_review_pick');
     const refresh = () => {
         firstSel.value = firstMode;
         firstPrev.src = picked || ''; firstPrev.style.display = picked ? 'block' : 'none';
@@ -1338,7 +1338,7 @@ async function askInputs(prompt, mode='free', custom='', initialFirstFrameUrl=''
         if (pending || closed) return;
         const previous = {picked, firstMode, prompt: promptEl.value};
         pending = true;
-        firstSel.disabled = charToggle.disabled = pickButton.disabled = true;
+        firstSel.disabled = charToggle.disabled = true;
         promptEl.readOnly = true;
         p.okButton?.setAttribute('aria-disabled', 'true');
         if (p.okButton) p.okButton.style.pointerEvents = 'none';
@@ -1365,7 +1365,7 @@ async function askInputs(prompt, mode='free', custom='', initialFirstFrameUrl=''
             pending = false;
             clearGenerationStatus(status);
             if (!closed) {
-                firstSel.disabled = charToggle.disabled = pickButton.disabled = false;
+                firstSel.disabled = charToggle.disabled = false;
                 promptEl.readOnly = !showPromptEditor;
                 p.okButton?.removeAttribute('aria-disabled');
                 if (p.okButton) p.okButton.style.pointerEvents = '';
@@ -1373,8 +1373,7 @@ async function askInputs(prompt, mode='free', custom='', initialFirstFrameUrl=''
             }
         }
     };
-    firstSel.addEventListener('change', () => changeFrame(firstSel.value));
-    pickButton.addEventListener('click', () => changeFrame('pick'));
+    firstSel.addEventListener('change', () => changeFrame(firstSel.value === 'choose' ? 'pick' : firstSel.value));
     charToggle.addEventListener('change', refresh);
     promptEl.addEventListener('input', resize);
     refresh();
