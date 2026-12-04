@@ -1,3 +1,7 @@
+# v0.1.61 — Native Chat Completion seed handling
+
+- Remove extension-specific seed overrides; preserve native fixed and random seed behavior for both text and image prompt generation.
+
 # v0.1.60 — Explicit LLM prompt seed randomization
 
 - Send a fresh nonnegative random seed in every matching video prompt Chat Completion request, including regeneration and text-only requests. Keep normal chat and ComfyUI video seeds independent.
@@ -5,7 +9,7 @@
 # v0.1.57 — merged first-frame options and workflow saving
 
 - Restores **Include first frame with LLM request** from the original v0.1.54–0.1.56 releases. Turning it off produces text-only LLM prompts while preserving the selected frame for ComfyUI; changing the frame in review does not regenerate a text-only prompt.
-- Restores the original authoritative `<Picture 1>` continuity guidance verbatim. Keeps the GitHub request-boundary implementation: only the selected frame is sent, prior image parts are removed, and the LLM seed is randomized per request. A vision-capable Chat Completion connection is required for image prompts; the native inline-image toggle is not required by this path.
+- Restores the original authoritative `<Picture 1>` continuity guidance verbatim. Keeps the GitHub request-boundary implementation: only the selected frame is sent, prior image parts are removed, and the native Chat Completion seed setting is preserved. A vision-capable Chat Completion connection is required for image prompts; the native inline-image toggle is not required by this path.
 - Validates PNG/JPEG/WebP base64 data URLs and the 12 MiB decoded size limit, including existing data URLs. Keeps private image URLs and full prompt content out of extension diagnostics.
 - Preserves v0.1.55 shared workflow-file saving and rollback of unsaved placeholder edits, as well as review state, concurrency, and chat identity fixes. Settings HTML loads relative to the installed extension, independent of folder name.
 
@@ -16,7 +20,7 @@
 
 # v0.1.54 — request and selection correctness
 
-- Video prompt requests use the active Chat Completion connection and send an explicit fresh random integer seed (0–2147483647) for each request. Regular chat settings and the independent ComfyUI video seed are unchanged. Native LLM API accepts these nonnegative seeds; do not send `-1` to it. Sampling must be enabled with nonzero temperature for seed variation to influence output. Avoid overriding or excluding `seed` in SillyTavern's Custom API body settings.
+- Video prompt requests inherit the active SillyTavern Chat Completion connection's seed and sampling settings unchanged. For supported sources, including Custom, SillyTavern omits the seed in random mode (`-1`) and transmits nonnegative fixed seeds as configured. Native LLM API randomizes omitted seeds when sampling is enabled with nonzero temperature. Custom API body overrides behave as they do for ordinary chat. The ComfyUI video seed remains independent.
 - The selected first frame is the sole image sent to the LLM (as an OpenAI `image_url` data URL); chat text context is preserved. Selecting None removes history image parts from that request. Vision-capable Chat Completion is required for image-based prompt generation.
 - Review captures edited prompts and character reference before popup closure, blocks confirmation during regeneration, and restores the previous prompt/image pair on failure.
 - Image picker can be reopened; currently displayed chat image swipes take precedence. Concurrent video jobs are blocked and chat changes are checked before insertion. Workflow overrides apply only to the named workflow.

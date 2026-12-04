@@ -13,7 +13,7 @@ const script = fs.readFileSync(new URL('../index.js', import.meta.url), 'utf8')
 const FRAME = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJ';
 const old = {type:'image_url',image_url:{url:'older-chat-image'}};
 const images = data => data.messages.flatMap(m => Array.isArray(m.content) ? m.content.filter(p => p.type === 'image_url') : []);
-function fixture({observe=true, load=null, api='openai'}={}) {
+function fixture({observe=true, load=null, api='openai', randomSeed=false, seed=42}={}) {
     const listeners = new Set(), calls = [], outgoing = [], logs = [];
     const context = {mainApi:api, chat:[], extensionSettings:{}, eventTypes:{CHAT_COMPLETION_SETTINGS_READY:'ready'}, eventSource:{on:(_,fn)=>listeners.add(fn),removeListener:(_,fn)=>listeners.delete(fn)}};
     const sandbox = vm.createContext({...helpers, crypto:webcrypto, Blob, URL, DOMException, structuredClone, setTimeout, clearTimeout,
@@ -21,7 +21,7 @@ function fixture({observe=true, load=null, api='openai'}={}) {
         console:{info:(...a)=>logs.push(a),warn:(...a)=>logs.push(a),error:(...a)=>logs.push(a)},
         __loadCore:async()=>({generateQuietPrompt:async options=>{
             calls.push(options);
-            const data={type:'quiet',seed:42,messages:[{role:'user',content:[{type:'text',text:'RP history'},old]},{role:'system',content:options.quietPrompt}]};
+            const data={type:'quiet',...(randomSeed ? {} : {seed}),messages:[{role:'user',content:[{type:'text',text:'RP history'},old]},{role:'system',content:options.quietPrompt}]};
             if(observe) for(const listener of listeners) listener(data);
             outgoing.push(data); return 'generated prompt';
         }}),
@@ -31,17 +31,17 @@ function fixture({observe=true, load=null, api='openai'}={}) {
     vm.runInContext(script+'\nglobalThis.underTest={promptForMode,quietGenerate};',sandbox);
     return {...sandbox.underTest,calls,outgoing,logs,listeners};
 }
-test('selected first frame is the only outgoing image, with verbatim continuity and explicit random seed',async()=>{
+test('selected first frame is the only outgoing image, with verbatim continuity and the native fixed seed',async()=>{
     const f=fixture(); assert.equal(await f.promptForMode('scene','',FRAME,true),'generated prompt');
     assert.equal(images(f.outgoing[0]).length,1); assert.equal(images(f.outgoing[0])[0].image_url.url,FRAME);
     assert.ok(f.outgoing[0].messages[1].content.includes(helpers.FIRST_FRAME_CONTINUITY));
-    assert.equal(f.outgoing[0].messages[0].content,'RP history'); assert.ok(Number.isInteger(f.outgoing[0].seed) && f.outgoing[0].seed >= 0 && f.outgoing[0].seed <= 0x7fffffff);
+    assert.equal(f.outgoing[0].messages[0].content,'RP history'); assert.equal(f.outgoing[0].seed,42);
     assert.equal(f.listeners.size,0); assert.ok(!JSON.stringify(f.logs).includes(FRAME));
 });
 test('unchecked image inclusion is text-only even when a first frame is selected',async()=>{
     const f=fixture(); await f.promptForMode('scene','',FRAME,false);
     assert.equal(images(f.outgoing[0]).length,0); assert.ok(!f.calls[0].quietPrompt.includes(helpers.FIRST_FRAME_CONTINUITY));
-    assert.ok(Number.isInteger(f.outgoing[0].seed) && f.outgoing[0].seed >= 0 && f.outgoing[0].seed <= 0x7fffffff); assert.equal(f.listeners.size,0);
+    assert.equal(f.outgoing[0].seed,42); assert.equal(f.listeners.size,0);
 });
 test('unobserved outgoing request cannot be accepted',async()=>{
     const f=fixture({observe:false});await assert.rejects(f.promptForMode('scene','',FRAME,true),/Could not verify/);assert.equal(f.listeners.size,0);
@@ -76,11 +76,17 @@ test('non-chat-completion API rejects requested vision but supports text-only',a
     assert.equal(await f.promptForMode('scene','',FRAME,false),'generated prompt');
 });
 
-test('successive LLM requests carry explicit random seeds with or without a first frame',async()=>{
-    const f=fixture();
+test('successive LLM requests follow native random mode with or without a first frame',async()=>{
+    const f=fixture({randomSeed:true});
     await f.promptForMode('scene','',FRAME,true);
     await f.promptForMode('scene','',FRAME,false);
     assert.equal(f.outgoing.length,2);
-    for(const r of f.outgoing) assert.ok(Number.isInteger(r.seed) && r.seed>=0 && r.seed<=0x7fffffff);
+    for(const r of f.outgoing) assert.equal(Object.prototype.hasOwnProperty.call(r,'seed'),false);
     assert.equal(f.listeners.size,0);
+});
+test('fixed seed zero survives both initial and subsequent video prompts',async()=>{
+    const f=fixture({seed:0});
+    await f.promptForMode('scene','',FRAME,true);
+    await f.promptForMode('scene','',FRAME,false);
+    for(const r of f.outgoing) assert.equal(r.seed,0);
 });
