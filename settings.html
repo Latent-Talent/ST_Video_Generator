@@ -1,0 +1,118 @@
+<div id="stvg_settings" class="stvg-settings inline-drawer">
+  <div class="inline-drawer-toggle inline-drawer-header stvg-drawer-header">
+    <div class="stvg-drawer-title"><b>Video Generation</b><button id="stvg_help" type="button" class="stvg-help-mark" title="Video Generation help" aria-label="Video Generation help">?</button></div>
+    <div class="inline-drawer-icon fa-solid fa-circle-chevron-down down"></div>
+  </div>
+  <div class="inline-drawer-content stvg-compact-settings">
+    <label class="checkbox_label"><input id="stvg_edit_prompt" type="checkbox"> Edit prompts before generation</label>
+    <label class="checkbox_label"><input id="stvg_use_char_ref" type="checkbox"> Use character portrait as reference by default</label>
+    <label class="checkbox_label"><input id="stvg_include_in_prompt" type="checkbox"> Include generated video messages in LLM chat prompts</label>
+    <div class="stvg-field-label">Source</div>
+    <div class="stvg-static-field">ComfyUI</div>
+
+    <div class="stvg-field-label">ComfyUI URL</div>
+    <div class="stvg-inline-control">
+      <input id="stvg_comfy_url" class="text_pole" type="text" placeholder="http://127.0.0.1:8188">
+      <button id="stvg_ping" class="menu_button stvg-connect-button" type="button"><i class="fa-solid fa-check"></i> Connect</button>
+    </div>
+    <div class="stvg-note"><b>Important:</b> The server must be accessible from the SillyTavern host machine.</div>
+
+    <div class="stvg-field-label">ComfyUI Workflow</div>
+    <div class="stvg-inline-control stvg-workflow-control">
+      <select id="stvg_workflow" class="text_pole"></select>
+      <button id="stvg_refresh_workflows" class="menu_button stvg-icon-button" type="button" title="Refresh workflows"><i class="fa-solid fa-rotate"></i></button>
+      <button id="stvg_edit_workflow" class="menu_button stvg-icon-button" type="button" title="Edit workflow"><i class="fa-solid fa-pen"></i></button>
+      <button id="stvg_clear_workflow_override" class="menu_button stvg-icon-button" type="button" title="Clear edited workflow"><i class="fa-solid fa-trash"></i></button>
+    </div>
+    <div id="stvg_workflow_status" class="stvg-workflow-status"></div>
+
+
+    <div class="stvg-field-label">Video Model</div>
+    <div class="stvg-inline-control">
+      <select id="stvg_video_model" class="text_pole"></select>
+      <button id="stvg_refresh_video_models" class="menu_button stvg-icon-button" type="button" title="Refresh diffusion models"><i class="fa-solid fa-rotate"></i></button>
+    </div>
+    <div id="stvg_video_model_status" class="stvg-note">ComfyUI <code>models/diffusion_models</code> → <code>%video_model%</code>.</div>
+
+    <div class="stvg-field-label">CLIP / Text Encoder</div>
+    <div class="stvg-inline-control">
+      <select id="stvg_clip_model" class="text_pole"></select>
+      <button id="stvg_refresh_clip_models" class="menu_button stvg-icon-button" type="button" title="Refresh text encoders"><i class="fa-solid fa-rotate"></i></button>
+    </div>
+    <div id="stvg_clip_model_status" class="stvg-note">ComfyUI <code>models/text_encoders</code> → <code>%clip_model%</code>.</div>
+
+    <div class="stvg-field-label">Enhancer</div>
+    <div class="stvg-inline-control">
+      <select id="stvg_enhancer_model" class="text_pole"></select>
+      <button id="stvg_refresh_enhancer_models" class="menu_button stvg-icon-button" type="button" title="Refresh enhancer models"><i class="fa-solid fa-rotate"></i></button>
+    </div>
+    <div id="stvg_enhancer_model_status" class="stvg-note">Independent ComfyUI <code>models/text_encoders</code> lookup → <code>%enhancer%</code>.</div>
+
+    <div class="stvg-paired-controls">
+      <div class="stvg-slider-pair-row">
+        <div class="stvg-slider-field">
+          <div class="stvg-slider-label">Sampling steps</div>
+          <input id="stvg_steps_range" type="range" min="1" max="100" step="1">
+          <input id="stvg_steps" class="text_pole stvg-number-box" type="number" min="1" max="200" step="1">
+        </div>
+        <div class="stvg-slider-field">
+          <div class="stvg-slider-label">CFG Scale</div>
+          <input id="stvg_cfg_range" type="range" min="0" max="20" step="0.1">
+          <input id="stvg_cfg" class="text_pole stvg-number-box" type="number" min="0" max="30" step="0.1">
+        </div>
+      </div>
+      <div class="stvg-slider-pair-row">
+        <div class="stvg-slider-field">
+          <div class="stvg-slider-label">Width</div>
+          <input id="stvg_width_range" type="range" min="64" max="2048" step="8">
+          <input id="stvg_width" class="text_pole stvg-number-box" type="number" min="64" max="4096" step="8">
+        </div>
+        <div class="stvg-slider-field">
+          <div class="stvg-slider-label">Height</div>
+          <input id="stvg_height_range" type="range" min="64" max="2048" step="8">
+          <input id="stvg_height" class="text_pole stvg-number-box" type="number" min="64" max="4096" step="8">
+        </div>
+      </div>
+      <div class="stvg-slider-pair-row">
+        <div class="stvg-slider-field">
+          <div class="stvg-slider-label">Duration (seconds)</div>
+          <input id="stvg_duration_range" type="range" min="1" max="60" step="1">
+          <input id="stvg_duration" class="text_pole stvg-number-box" type="number" min="1" max="120" step="1">
+        </div>
+        <div class="stvg-slider-field">
+          <div class="stvg-slider-label">FPS</div>
+          <input id="stvg_fps_range" type="range" min="1" max="60" step="1">
+          <input id="stvg_fps" class="text_pole stvg-number-box" type="number" min="1" max="120" step="1">
+        </div>
+      </div>
+    </div>
+
+    <div class="stvg-field-label">Megapixels</div>
+    <input id="stvg_megapixels" class="text_pole" type="number" min="0.05" max="32" step="0.05" placeholder="1.0">
+
+    <div class="stvg-field-label">Seed (-1 for random)</div>
+    <input id="stvg_seed" class="text_pole" type="number" step="1">
+
+    <div class="stvg-field-label"><b>Common prompt prefix</b></div>
+    <textarea id="stvg_prefix" class="text_pole textarea_compact" rows="2" placeholder="Text prepended to the generated video prompt"></textarea>
+    <div class="stvg-field-label">Negative common prompt prefix</div>
+    <textarea id="stvg_negative" class="text_pole textarea_compact" rows="2"></textarea>
+
+  </div>
+</div>
+
+<div id="stvg_prompt_templates" class="stvg-settings inline-drawer">
+  <div class="inline-drawer-toggle inline-drawer-header">
+    <b>Video Prompt Templates</b>
+    <div class="inline-drawer-icon fa-solid fa-circle-chevron-down down"></div>
+  </div>
+  <div class="inline-drawer-content stvg-compact-settings">
+    <div class="stvg-help stvg-subtle">These instructions are sent to SillyTavern's LLM. Use <code>{duration}</code> anywhere to insert the selected video duration in seconds.</div>
+    <div class="stvg-template-block"><label>Yourself<textarea id="stvg_instr_you" class="text_pole stvg-template-textarea" rows="4"></textarea></label><button class="menu_button stvg-icon-button" type="button" data-stvg-reset-instruction="you" title="Reset"><i class="fa-solid fa-arrow-rotate-left"></i></button></div>
+    <div class="stvg-template-block"><label>Your Face<textarea id="stvg_instr_face" class="text_pole stvg-template-textarea" rows="4"></textarea></label><button class="menu_button stvg-icon-button" type="button" data-stvg-reset-instruction="face" title="Reset"><i class="fa-solid fa-arrow-rotate-left"></i></button></div>
+    <div class="stvg-template-block"><label>Me<textarea id="stvg_instr_me" class="text_pole stvg-template-textarea" rows="4"></textarea></label><button class="menu_button stvg-icon-button" type="button" data-stvg-reset-instruction="me" title="Reset"><i class="fa-solid fa-arrow-rotate-left"></i></button></div>
+    <div class="stvg-template-block"><label>The Whole Story<textarea id="stvg_instr_scene" class="text_pole stvg-template-textarea" rows="4"></textarea></label><button class="menu_button stvg-icon-button" type="button" data-stvg-reset-instruction="scene" title="Reset"><i class="fa-solid fa-arrow-rotate-left"></i></button></div>
+    <div class="stvg-template-block"><label>The Last Message<textarea id="stvg_instr_last" class="text_pole stvg-template-textarea" rows="4"></textarea></label><button class="menu_button stvg-icon-button" type="button" data-stvg-reset-instruction="last" title="Reset"><i class="fa-solid fa-arrow-rotate-left"></i></button></div>
+    <div class="stvg-subtle">Raw Last Message uses the raw last message text directly.</div>
+  </div>
+</div>

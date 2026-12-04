@@ -1,0 +1,234 @@
+#stvg_dropdown { z-index:30000; box-sizing:border-box; }
+#stvg_dropdown > .list-group { width:100%; box-sizing:border-box; }
+
+/* Match SillyTavern's compact Image Generation settings language. */
+.stvg-compact-settings { padding-top:2px; }
+.stvg-compact-settings .checkbox_label { display:flex !important; flex-direction:row !important; align-items:center !important; gap:6px; margin:2px 0; width:100%; }
+.stvg-compact-settings .checkbox_label input[type="checkbox"] { flex:0 0 auto; margin:0 !important; }
+.stvg-help-mark { margin-left:4px; opacity:.8; color:var(--SmartThemeQuoteColor,#c8a963); }
+.stvg-field-label { margin-top:8px; margin-bottom:2px; line-height:1.1; }
+.stvg-static-field { width:100%; min-height:24px; padding:2px 4px; box-sizing:border-box; border:1px solid var(--SmartThemeBorderColor,#444); background:rgba(0,0,0,.18); }
+.stvg-inline-control { display:flex; width:100%; gap:4px; align-items:stretch; }
+.stvg-inline-control .text_pole { flex:1 1 auto; min-width:0; }
+.stvg-connect-button { white-space:nowrap; }
+.stvg-icon-button { width:30px; min-width:30px; padding:0; display:inline-flex; align-items:center; justify-content:center; }
+.stvg-workflow-control .stvg-icon-button { min-height:28px; }
+.stvg-note { font-size:.9em; font-style:italic; opacity:.85; margin-top:2px; }
+.stvg-workflow-status { margin:3px 0 8px; font-size:.86em; opacity:.78; }
+.stvg-paired-controls { display:flex; flex-direction:column; gap:4px; margin-top:8px; }
+.stvg-slider-pair-row { display:grid; grid-template-columns:1fr 1fr; gap:4px; }
+.stvg-slider-field { display:grid; grid-template-columns:1fr; grid-template-rows:auto auto auto; row-gap:2px; align-items:center; }
+.stvg-slider-label { text-align:center; font-size:.86em; opacity:.8; }
+.stvg-slider-field input[type="range"] { width:100%; margin:0; }
+.stvg-number-box { width:100% !important; text-align:center; padding-left:3px !important; padding-right:3px !important; min-width:0; }
+.stvg-settings textarea { width:100%; box-sizing:border-box; resize:vertical; }
+.stvg-template-drawer { margin-top:8px; border-top:1px solid var(--SmartThemeBorderColor,#444); padding-top:4px; }
+.stvg-template-drawer > summary { cursor:pointer; }
+.stvg-help { margin-top:6px; line-height:1.4; }
+.stvg-subtle { opacity:.75; }
+.stvg-template-actions { margin:8px 0; }
+.stvg-template-block { display:grid; grid-template-columns:1fr 30px; gap:5px; align-items:start; margin-top:8px; }
+.stvg-template-block label { min-width:0; }
+.stvg-template-textarea { min-height:82px; }
+
+.stvg-source-line { display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-top:10px; }
+.stvg-preview { display:none; max-width:100%; max-height:160px; margin-top:8px; border-radius:10px; border:1px solid var(--SmartThemeBorderColor,#555); object-fit:contain; background:rgba(0,0,0,.15); }
+#stvg_d_prompt { min-height:180px; }
+.stvg-chat-image-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(160px,1fr)); gap:12px; max-height:70vh; overflow:auto; }
+.stvg-chat-image-card { border:1px solid var(--SmartThemeBorderColor,#555); border-radius:10px; overflow:hidden; cursor:pointer; }
+.stvg-chat-image-card:hover { box-shadow:0 0 0 2px rgba(255,255,255,.15) inset; }
+.stvg-chat-image-card img { width:100%; height:140px; object-fit:cover; display:block; }
+.stvg-chat-image-card small { display:block; padding:6px 8px; opacity:.8; }
+
+/* Generate Image-style workflow editor. */
+#stvg_workflow_editor { width:min(94vw,1450px); }
+.stvg-editor-title { text-align:center; margin:0 0 14px; font-size:1.55rem; }
+.stvg-editor-columns { display:grid; grid-template-columns:minmax(0,1fr) 245px; gap:14px; min-height:66vh; }
+.stvg-editor-json-pane,.stvg-editor-placeholder-pane { min-width:0; }
+.stvg-editor-pane-title { text-align:center; font-size:1.25rem; margin-bottom:8px; }
+.stvg-workflow-textarea { width:100%; height:62vh; min-height:460px; box-sizing:border-box; font-family:var(--monoFontFamily,monospace); font-size:14px; line-height:1.35; white-space:pre; tab-size:2; }
+.stvg-editor-placeholder-pane { overflow:auto; max-height:66vh; padding-right:4px; }
+.stvg-editor-placeholder { display:flex; gap:5px; align-items:center; cursor:pointer; padding:1px 0; white-space:nowrap; }
+.stvg-editor-placeholder:hover code { text-decoration:underline; }
+.stvg-ph-status { width:18px; text-align:center; font-size:.82em; }
+.stvg-editor-placeholder code { font-size:.9em; background:transparent; padding:0; }
+.stvg-editor-custom-title { margin:18px 0 6px; text-align:center; font-size:1.15rem; }
+.stvg-custom-placeholder-row { display:grid; grid-template-columns:1fr 1fr 30px; gap:4px; margin:5px 0; align-items:center; }
+.stvg-custom-ph-value { min-width:0; }
+.stvg-editor-underbar { display:flex; justify-content:space-between; align-items:center; gap:8px; margin-top:5px; }
+.stvg-editor-toolbuttons { display:flex; gap:4px; }
+.stvg-workflow-validation { font-size:.82em; opacity:.8; }
+.stvg-workflow-validation.stvg-valid { color:inherit; }
+.stvg-workflow-validation.stvg-invalid { color:#e36b6b; opacity:1; }
+
+@media (max-width:900px) {
+  .stvg-source-line,.stvg-editor-columns,.stvg-slider-pair-row { grid-template-columns:1fr; }
+  .stvg-editor-placeholder-pane { max-height:300px; }
+  .stvg-workflow-textarea { height:52vh; min-height:350px; }
+}
+
+/* v0.1.6: force the workflow editor popup to use the available viewport like ST Image Generation. */
+.popup:has(#stvg_workflow_editor),
+dialog.popup:has(#stvg_workflow_editor) {
+  width: min(96vw, 1500px) !important;
+  max-width: 96vw !important;
+  height: min(94vh, 1100px) !important;
+  max-height: 94vh !important;
+  aspect-ratio: auto !important;
+}
+.popup:has(#stvg_workflow_editor) .popup-body,
+.popup:has(#stvg_workflow_editor) .popup-content,
+dialog.popup:has(#stvg_workflow_editor) .popup-body,
+dialog.popup:has(#stvg_workflow_editor) .popup-content {
+  width: 100% !important;
+  max-width: none !important;
+  min-width: 0 !important;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+.popup:has(#stvg_workflow_editor) .popup-content,
+dialog.popup:has(#stvg_workflow_editor) .popup-content {
+  flex: 1 1 auto;
+}
+#stvg_workflow_editor {
+  width: 100% !important;
+  max-width: none !important;
+  height: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+}
+#stvg_workflow_editor .stvg-editor-title {
+  flex: 0 0 auto;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+#stvg_workflow_editor .stvg-editor-columns {
+  flex: 1 1 auto;
+  min-height: 0;
+  height: auto;
+  grid-template-columns: minmax(0, 1fr) 230px;
+}
+#stvg_workflow_editor .stvg-editor-json-pane {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+#stvg_workflow_editor .stvg-workflow-textarea {
+  flex: 1 1 auto;
+  height: auto;
+  min-height: 0;
+  resize: none;
+}
+#stvg_workflow_editor .stvg-editor-placeholder-pane {
+  min-height: 0;
+  max-height: none;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+.stvg-custom-add {
+  display: flex;
+  width: 100%;
+  justify-content: center;
+  border: 0;
+  background: transparent;
+  font-size: 1.1rem;
+  margin: 0 0 4px;
+}
+.stvg-custom-placeholder-row {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin: 8px 0 12px;
+  padding-right: 0;
+}
+.stvg-custom-placeholder-heading { padding-right: 26px; }
+.stvg-custom-ph-name,
+.stvg-custom-ph-value { width: 100% !important; box-sizing: border-box; }
+.stvg-custom-remove {
+  position: absolute;
+  right: 0;
+  top: -2px;
+  width: 24px;
+  min-width: 24px;
+  height: 24px;
+  padding: 0;
+  opacity: .55;
+}
+.stvg-custom-remove:hover { opacity: 1; }
+@media (max-width: 850px) {
+  .popup:has(#stvg_workflow_editor), dialog.popup:has(#stvg_workflow_editor) {
+    width: 98vw !important;
+    max-width: 98vw !important;
+  }
+  #stvg_workflow_editor .stvg-editor-columns { grid-template-columns: 1fr; overflow-y: auto; }
+  #stvg_workflow_editor .stvg-workflow-textarea { min-height: 55vh; }
+  #stvg_workflow_editor .stvg-editor-placeholder-pane { max-height: none; }
+}
+
+.stvg-drawer-header { display:flex !important; align-items:center; justify-content:space-between; }
+.stvg-drawer-title { display:inline-flex; align-items:center; min-width:0; }
+.stvg-help-mark { margin-left:7px !important; opacity:.9; color:var(--SmartThemeQuoteColor,#c8a963); }
+
+
+/* v0.1.11 menu label + Image Generation-style help dialog trigger */
+.stvg-drawer-title { display:flex; align-items:center; justify-content:flex-start; gap:4px; width:auto; flex:0 1 auto; }
+.stvg-help-mark {
+  appearance:none;
+  -webkit-appearance:none;
+  border:0;
+  background:transparent;
+  padding:0;
+  margin:0 0 0 2px;
+  width:auto;
+  min-width:0;
+  height:auto;
+  color:var(--SmartThemeQuoteColor,#c8a963);
+  font:inherit;
+  font-weight:700;
+  line-height:1;
+  cursor:pointer;
+}
+.stvg-help-mark:hover { text-decoration: underline; }
+.stvg-info-dialog { line-height:1.45; }
+.stvg-info-dialog h3 { margin-top:0; }
+.stvg-info-dialog h4 { margin:14px 0 4px; }
+.stvg-info-dialog ul { margin-top:4px; }
+
+
+.stvg-generation-dialog { width:min(92vw, 1100px); max-width:100%; }
+.stvg-generation-title { font-size:1.25rem; font-weight:600; margin-bottom:12px; }
+.stvg-generation-grid { display:grid; grid-template-columns:minmax(0,1.2fr) minmax(280px, .8fr); gap:16px; align-items:start; }
+.stvg-generation-main, .stvg-generation-side { min-width:0; }
+.stvg-dialog-label { display:block; }
+.stvg-dialog-prompt { width:100%; box-sizing:border-box; min-height:180px; resize:vertical; }
+.stvg-dialog-field-block { display:flex; flex-direction:column; gap:6px; margin-bottom:14px; }
+.stvg-dialog-field-title { font-weight:600; }
+.stvg-inline-checkbox { display:flex !important; align-items:center; gap:6px; }
+.stvg-inline-checkbox span { display:inline; }
+.popup:has(#stvg_generation_dialog),
+dialog.popup:has(#stvg_generation_dialog) {
+  width:min(94vw, 1180px) !important;
+  max-width:94vw !important;
+}
+.popup:has(#stvg_generation_dialog) .popup-body,
+.popup:has(#stvg_generation_dialog) .popup-content,
+dialog.popup:has(#stvg_generation_dialog) .popup-body,
+dialog.popup:has(#stvg_generation_dialog) .popup-content {
+  width:100% !important;
+  max-width:none !important;
+  min-width:0 !important;
+  box-sizing:border-box;
+}
+@media (max-width:900px) {
+  .stvg-generation-grid { grid-template-columns:1fr; }
+}
+
+
+/* The Generate Video entry clones SillyTavern's native Generate Image row,
+   so menu-row geometry comes entirely from SillyTavern/theme CSS. */
+#stvg_gen.stvg-busy { opacity:.6; pointer-events:none; }
+
+#stvg_dropdown .list-group span { color:var(--SmartThemeBodyColor); padding:5px; text-decoration:none; display:flex; column-gap:10px; align-items:baseline; }
