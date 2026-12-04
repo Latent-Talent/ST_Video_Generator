@@ -32,3 +32,15 @@ export function collectChatImages(chat, normalize) {
     });
     return [...byUrl.values()];
 }
+
+// Save the actual shared SillyTavern workflow file, not a settings override.
+export async function saveWorkflowFile(fetcher, headers, fileName, draft) {
+    if (typeof fileName !== 'string' || !fileName.trim()) throw new Error('Select a workflow first.');
+    const workflow = String(draft ?? '').trim();
+    const parsed = JSON.parse(workflow);
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('Workflow must be a JSON object.');
+    const response = await fetcher('/api/sd/comfy/save-workflow', {
+        method: 'POST', headers, body: JSON.stringify({file_name: fileName, workflow}),
+    });
+    if (!response.ok) throw new Error(`Failed to save workflow: ${await response.text()}`);
+}

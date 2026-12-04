@@ -1,11 +1,12 @@
 import { Popper } from '../../../../lib.js';
-import { prepareVideoPromptRequest, collectChatImages } from './request-utils.mjs';
+import { prepareVideoPromptRequest, collectChatImages, saveWorkflowFile } from './request-utils.mjs';
 
 
 const MODULE = 'st_video_generation';
 let activeVideoPromptGeneration = false;
 let videoPromptAbortRequested = false;
 let generationBusy = false;
+let workflowEditorOpen = false;
 function chatIdentity() {
     const c = ctx();
     return JSON.stringify([c.groupId ?? null, c.characterId ?? null, c.chatId ?? null]);
@@ -195,7 +196,7 @@ function expandInstructionVariables(instruction) {
         .replaceAll('{duration}', String(Number(s.duration)));
 }
 
-function workflowPlaceholderPanelHtml(workflowText='') {
+function workflowPlaceholderPanelHtml(workflowText='', customPlaceholders=settings().custom_placeholders) {
     const standard = WORKFLOW_PLACEHOLDERS.map(([name, desc]) => {
         const present = workflowText.includes(name);
         return `<div class="stvg-editor-placeholder" data-placeholder-row="${esc(name)}" title="${esc(desc)}">
@@ -203,7 +204,7 @@ function workflowPlaceholderPanelHtml(workflowText='') {
             <code>"${esc(name)}"</code>
         </div>`;
     }).join('');
-    const custom = Object.entries(settings().custom_placeholders || {}).map(([name, value]) => {
+    const custom = Object.entries(customPlaceholders || {}).map(([name, value]) => {
         const token = name.startsWith('%') ? name : `%${name}%`;
         const bare = token.replace(/^%|%$/g, '');
         const present = workflowText.includes(token);
@@ -242,9 +243,12 @@ function updateWorkflowStatus() {
     const el = document.getElementById('stvg_workflow_status');
     if (!el) return;
     const s = settings();
-    if (s.workflow_override_name === s.workflow && s.workflow_override?.trim()) {
+    const legacyOverride = s.workflow_override_name === s.workflow && !!s.workflow_override?.trim();
+    const discard = document.getElementById('stvg_clear_workflow_override');
+    if (discard) { discard.hidden = !legacyOverride; discard.style.display = legacyOverride ? '' : 'none'; }
+    if (legacyOverride) {
         const base = s.workflow_override_name || s.workflow || 'selected workflow';
-        el.innerHTML = `Using edited workflow override <b>${esc(base)}</b>. <span class="stvg-subtle">Clear Edited Workflow to fall back to the selected file.</span>`;
+        el.innerHTML = `Unsaved legacy override for <b>${esc(base)}</b>. <span class="stvg-subtle">Open Edit Workflow and Save to write it to the file, or discard the override.</span>`;
     } else {
         el.innerHTML = `Using selected workflow file <b>${esc(s.workflow || '(none selected)')}</b>.`;
     }
@@ -636,12 +640,15 @@ async function openWorkflowEditor() {
         return;
     }
 
-    const original = await loadWorkflowText(s.workflow);
-    const starting = s.workflow_override_name === s.workflow && s.workflow_override?.trim() ? s.workflow_override : original;
+    const fileName = s.workflow;
+    const original = await loadWorkflowText(fileName);
+    const starting = s.workflow_override_name === fileName && s.workflow_override?.trim() ? s.workflow_override : original;
+    const customDraft = structuredClone(s.custom_placeholders || {});
     let workflowDraft = starting;
+    let saving = false;
     const html = `
     <div id="stvg_workflow_editor">
-      <h2 class="stvg-editor-title">ComfyUI Workflow Editor: ${esc(s.workflow)}</h2>
+      <h2 class="stvg-editor-title">ComfyUI Workflow Editor: ${esc(fileName)}</h2>
       <div class="stvg-editor-columns">
         <section class="stvg-editor-json-pane">
           <div class="stvg-editor-pane-title">Workflow (JSON)</div>
@@ -649,12 +656,40 @@ async function openWorkflowEditor() {
         </section>
         <aside class="stvg-editor-placeholder-pane">
           <div class="stvg-editor-pane-title">Placeholders</div>
-          <div id="stvg_editor_placeholder_list">${workflowPlaceholderPanelHtml(starting)}</div>
+          <div id="stvg_editor_placeholder_list">${workflowPlaceholderPanelHtml(starting, customDraft)}</div>
         </aside>
       </div>
     </div>`;
 
-    const p = new c.Popup(html, c.POPUP_TYPE.CONFIRM, '', { okButton:'Save', cancelButton:'Cancel', wide:true, large:true, wider:true });
+    const p = new c.Popup(html, c.POPUP_TYPE.CONFIRM, '', {
+        okButton:'Save', cancelButton:'Cancel', wide:true, large:true, wider:true,
+        onClosing: async popup => {
+            if (saving) return false;
+            if (!accepted(popup.result)) return true;
+            const edited = popup.dlg.querySelector('#stvg_workflow_text')?.value ?? workflowDraft;
+            saving = true;
+            popup.dlg.inert = true;
+            try {
+                await saveWorkflowFile(fetch, headers(), fileName, edited);
+                s.custom_placeholders = customDraft;
+                // Only clear the migrated override after the server confirms the write.
+                if (s.workflow_override_name === fileName) {
+                    s.workflow_override = '';
+                    s.workflow_override_name = '';
+                }
+                save();
+                updateWorkflowStatus();
+                toast('success', `Workflow saved to ${fileName}.`);
+                return true;
+            } catch (e) {
+                toast('error', `Workflow not saved: ${e.message || e}`);
+                return false;
+            } finally {
+                saving = false;
+                popup.dlg.inert = false;
+            }
+        },
+    });
     queueMicrotask(() => {
         const root = document.getElementById('stvg_workflow_editor');
         const ta = document.getElementById('stvg_workflow_text');
@@ -683,9 +718,9 @@ async function openWorkflowEditor() {
                     if (!bare) { input.value = oldToken.replace(/^%|%$/g, ''); return; }
                     const newToken = `%${bare}%`;
                     if (newToken === oldToken) return;
-                    const value = s.custom_placeholders[oldToken] ?? '';
-                    delete s.custom_placeholders[oldToken];
-                    s.custom_placeholders[newToken] = value;
+                    const value = customDraft[oldToken] ?? '';
+                    delete customDraft[oldToken];
+                    customDraft[newToken] = value;
                     const row = input.closest('.stvg-custom-placeholder-row');
                     if (row) {
                         row.dataset.customPlaceholder = newToken;
@@ -697,7 +732,6 @@ async function openWorkflowEditor() {
                         if (remove) remove.dataset.removeCustom = newToken;
                     }
                     input.dataset.customName = newToken;
-                    save();
                     refreshStatus();
                 });
             });
@@ -707,8 +741,7 @@ async function openWorkflowEditor() {
                 input.addEventListener('input', () => {
                     const token = input.dataset.customValue;
                     if (!token) return;
-                    s.custom_placeholders[token] = input.value;
-                    save();
+                    customDraft[token] = input.value;
                 });
             });
             root.querySelectorAll('[data-remove-custom]').forEach(btn => {
@@ -718,9 +751,8 @@ async function openWorkflowEditor() {
                     e.stopPropagation();
                     const token = btn.dataset.removeCustom;
                     if (!token) return;
-                    delete s.custom_placeholders[token];
+                    delete customDraft[token];
                     btn.closest('.stvg-custom-placeholder-row')?.remove();
-                    save();
                     refreshStatus();
                 });
             });
@@ -734,15 +766,14 @@ async function openWorkflowEditor() {
         document.getElementById('stvg_add_custom_placeholder')?.addEventListener('click', () => {
             let base = 'custom';
             let n = 1;
-            while (s.custom_placeholders[`%${base}${n}%`] !== undefined) n++;
+            while (customDraft[`%${base}${n}%`] !== undefined) n++;
             const token = `%${base}${n}%`;
-            s.custom_placeholders[token] = '';
+            customDraft[token] = '';
             const row = document.createElement('div');
             row.className = 'stvg-custom-placeholder-row';
             row.dataset.customPlaceholder = token;
             row.innerHTML = `<div class="stvg-editor-placeholder stvg-custom-placeholder-heading"><span class="stvg-ph-status missing">❌</span><code>"${esc(token)}"</code></div><input class="text_pole stvg-custom-ph-name" value="${base}${n}" data-custom-name="${esc(token)}"><input class="text_pole stvg-custom-ph-value" value="" data-custom-value="${esc(token)}"><button type="button" class="menu_button stvg-custom-remove" data-remove-custom="${esc(token)}" title="Remove custom placeholder"><i class="fa-solid fa-trash"></i></button>`;
             customHost?.appendChild(row);
-            save();
             wireCustomRows();
             refreshStatus();
         });
@@ -753,32 +784,7 @@ async function openWorkflowEditor() {
         refreshStatus();
     });
 
-    const ok = await p.show();
-    if (!ok) return;
-
-    const edited = String(workflowDraft || '').trim();
-    if (!edited) {
-        toast('warning', 'Workflow text cannot be empty.');
-        return;
-    }
-    try {
-        JSON.parse(edited);
-    } catch (e) {
-        toast('error', `Workflow JSON is invalid: ${e.message}`);
-        return;
-    }
-
-    if (edited === original.trim()) {
-        s.workflow_override = '';
-        s.workflow_override_name = '';
-        toast('success', 'Workflow override cleared. Using selected workflow file.');
-    } else {
-        s.workflow_override = edited;
-        s.workflow_override_name = s.workflow;
-        toast('success', 'Edited workflow saved as override.');
-    }
-    save();
-    updateWorkflowStatus();
+    await p.show();
 }
 
 async function generateComfy({prompt, firstFrameUrl='', charRefUrl='', seedOverride=null}) {
@@ -1629,14 +1635,19 @@ function bindSettings() {
     });
     document.getElementById('stvg_refresh_workflows')?.addEventListener('click', loadWorkflows);
     document.getElementById('stvg_edit_workflow')?.addEventListener('click', async () => {
+        if (workflowEditorOpen) return;
+        workflowEditorOpen = true;
         try {
             await openWorkflowEditor();
         } catch (e) {
             console.error('[STVG] workflow editor failed', e);
             toast('error', `Workflow editor failed: ${e.message || e}`);
+        } finally {
+            workflowEditorOpen = false;
         }
     });
     document.getElementById('stvg_clear_workflow_override')?.addEventListener('click', () => {
+        if (workflowEditorOpen || s.workflow_override_name !== s.workflow) return;
         s.workflow_override = '';
         s.workflow_override_name = '';
         save();

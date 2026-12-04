@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {prepareVideoPromptRequest, collectChatImages} from '../request-utils.mjs';
+import {prepareVideoPromptRequest, collectChatImages, saveWorkflowFile} from '../request-utils.mjs';
 const marker='[STVG:unique]';
 const image=url=>({type:'image_url', image_url:{url}});
 const text=text=>({type:'text',text});
@@ -27,4 +27,28 @@ test('latest duplicate and active swipe are preferred',()=>{
 });
 test('legacy and markdown images are included; videos are not',()=>{
     const chat=[{mes:'![x](c)',extra:{image:'b'}},{mes:'video',extra:{media:[{url:'video.mp4',type:'video'}]}}];assert.deepEqual(collectChatImages(chat,x=>x).map(i=>i.url),['b','c']);
+});
+
+test('workflow save writes raw JSON to the named shared workflow', async () => {
+    const draft = '{"1":{"inputs":{"seed":"%seed%"}}}';
+    let calls = 0;
+    const headers = {'Content-Type':'application/json'};
+    await saveWorkflowFile(async (url, options) => {
+        calls++;
+        assert.equal(url, '/api/sd/comfy/save-workflow');
+        assert.equal(options.method, 'POST');
+        assert.equal(options.headers, headers);
+        assert.deepEqual(JSON.parse(options.body), {file_name:'video.json', workflow:draft});
+        return {ok:true};
+    }, headers, 'video.json', draft);
+    assert.equal(calls,1);
+});
+test('invalid workflows do not reach the server', async () => {
+    const fetcher = () => assert.fail('Unexpected save request');
+    for (const draft of ['', '{', 'null', '[]', '42']) await assert.rejects(saveWorkflowFile(fetcher, {}, 'video.json', draft));
+    await assert.rejects(saveWorkflowFile(fetcher, {}, '', '{}'));
+});
+test('workflow save propagates HTTP and transport failures', async () => {
+    await assert.rejects(saveWorkflowFile(async () => ({ok:false,text:async()=> 'disk full'}), {}, 'video.json', '{}'), /disk full/);
+    await assert.rejects(saveWorkflowFile(async () => {throw new Error('offline');}, {}, 'video.json', '{}'), /offline/);
 });

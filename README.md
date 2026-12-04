@@ -1,3 +1,8 @@
+# v0.1.55 — persistent workflow editing
+
+- Edit Workflow → Save now writes the selected workflow JSON file through SillyTavern’s native image-generation workflow API. Both extensions see the same saved file.
+- Existing local overrides are retained until explicitly saved to their original workflow or discarded. Cancel leaves workflow and custom-placeholder settings unchanged; invalid JSON and server failures keep the editor open.
+
 # v0.1.54 — request and selection correctness
 
 - Video prompt requests use the active Chat Completion connection and omit `seed` so the backend chooses a fresh random seed. Regular chat settings and the independent ComfyUI video seed are unchanged. Native LLM API already randomizes omitted seeds; do not send `-1` to it.
