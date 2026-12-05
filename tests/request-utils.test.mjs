@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {prepareVideoPromptRequest, collectChatImages, saveWorkflowFile} from '../request-utils.mjs';
+import {prepareVideoPromptRequest, collectChatImages, saveWorkflowFile, excludeGeneratedVideoMessages, lastContextMessageText} from '../request-utils.mjs';
 const marker='[STVG:unique]';
 const image=url=>({type:'image_url', image_url:{url}});
 const text=text=>({type:'text',text});
@@ -65,4 +65,25 @@ test('video prompts preserve all native seed states with and without images',()=
             assert.equal(Object.prototype.hasOwnProperty.call(JSON.parse(JSON.stringify(r)),'seed'),hadSeed);
         }
     }
+});
+
+test('repair ghosts only extension-generated standalone video results and is idempotent',()=>{
+    const ordinary={is_user:false,is_system:false,mes:'Story'};
+    const video={is_user:false,is_system:false,mes:'Generated prompt',extra:{stvg_video:true,stvg_video_generation:{prompt:'keep'},media:[{url:'video.mp4',type:'video'}]}};
+    const hidden={is_user:false,is_system:true,extra:{stvg_video:true}};
+    const upload={is_user:true,is_system:false,extra:{media:[{type:'video'}]}};
+    const native={is_user:false,is_system:false,extra:{media:[{type:'video',source:'generated'}]}};
+    const legacy={is_user:false,extra:{stvg_video:true}};
+    const chat=[ordinary,video,hidden,upload,native,legacy];
+    assert.deepEqual(excludeGeneratedVideoMessages(chat),[1,5]);
+    assert.deepEqual(chat.map(m=>m.is_system),[false,true,true,false,false,true]);
+    assert.equal(video.extra.stvg_video_generation.prompt,'keep');
+    assert.equal(video.extra.media[0].url,'video.mp4');
+    assert.deepEqual(excludeGeneratedVideoMessages(chat),[]);
+});
+test('raw last message skips hidden messages and uncorrected generated video results',()=>{
+    const chat=[{mes:'Story',is_user:true,is_system:false},{mes:'Excluded',is_system:true},{mes:'Generated prompt',is_user:false,is_system:false,extra:{stvg_video:true}}];
+    assert.equal(lastContextMessageText(chat),'Story');
+    assert.equal(lastContextMessageText(chat.slice(1)),'');
+    assert.equal(lastContextMessageText([]),'');
 });

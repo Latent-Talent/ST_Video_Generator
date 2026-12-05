@@ -6,7 +6,7 @@
   "js": "index.js",
   "css": "style.css",
   "author": "Fireside Consulting Group / OpenAI",
-  "version": "0.1.61",
+  "version": "0.1.62",
   "minimum_client_version": "1.17.0",
   "homePage": "https://github.com/Latent-Talent/ST_Video_Generator",
   "auto_update": false,

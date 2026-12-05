@@ -1,5 +1,5 @@
 import { Popper } from '../../../../lib.js';
-import { prepareVideoPromptRequest, collectChatImages, saveWorkflowFile, validateFirstFrameDataUrl, firstFramePromptContext, shouldRegenerateForFrame } from './request-utils.mjs';
+import { prepareVideoPromptRequest, collectChatImages, saveWorkflowFile, validateFirstFrameDataUrl, firstFramePromptContext, shouldRegenerateForFrame, excludeGeneratedVideoMessages, lastContextMessageText } from './request-utils.mjs';
 
 
 const MODULE = 'st_video_generation';
@@ -83,7 +83,6 @@ const DEFAULTS = Object.freeze({
     use_char_ref: true,
     edit_prompt: true,
     visible: true,
-    include_in_prompt: false,
     enhancer_model: '',
     video_model: '',
     clip_model: '',
@@ -338,6 +337,7 @@ async function quietGenerate(instruction, quietImage = null) {
     try {
         const core = await import('/script.js');
         const c = ctx();
+        await repairVideoContext();
         if (typeof core.generateQuietPrompt !== 'function') throw new Error('SillyTavern quiet generation is unavailable.');
         const chatCompletion = c.mainApi === 'openai';
         if (!chatCompletion && quietImage) throw new Error('First-frame prompt generation requires a vision-capable Chat Completion connection.');
@@ -377,8 +377,7 @@ async function quietGenerate(instruction, quietImage = null) {
 }
 
 function lastMessageText() {
-    const chat = ctx().chat || [];
-    return chat.length ? String(chat[chat.length-1]?.mes || '') : '';
+    return lastContextMessageText(ctx().chat || []);
 }
 async function promptForMode(mode, custom='', firstFrameUrl='', includeFirstFrameWithRequest=Boolean(firstFrameUrl)) {
     if (mode === 'free') return custom.trim();
@@ -847,7 +846,7 @@ async function saveGeneratedMedia(data, format, prompt, generationMeta={}, origi
         is_user:false,
         // Keep generated videos visible in chat while excluding them from the main LLM prompt by default.
         // SillyTavern renders excluded/system media messages with the ghost indicator, matching Image Generation.
-        is_system:!settings().include_in_prompt,
+        is_system:true,
         send_date:Date.now(),
         mes:`[${name} sends a video generated from: ${prompt}]`,
         extra:{
@@ -865,6 +864,7 @@ async function saveGeneratedMedia(data, format, prompt, generationMeta={}, origi
     const id=c.chat.length-1;
     const ev = c.eventTypes || c.event_types || {};
     if (c.eventSource && ev.MESSAGE_RECEIVED) await c.eventSource.emit(ev.MESSAGE_RECEIVED,id,'extension');
+    message.is_system = true;
     if (typeof c.addOneMessage === 'function') c.addOneMessage(message);
     if (c.eventSource && ev.CHARACTER_MESSAGE_RENDERED) await c.eventSource.emit(ev.CHARACTER_MESSAGE_RENDERED,id,'extension');
     await c.saveChat?.();
@@ -935,6 +935,8 @@ async function rerollVideoSwipe(messageId, message) {
         const url = await saveGeneratedVideoFile(out.data, out.format || 'mp4');
         assertChat(origin);
         if (ctx().chat?.[messageId] !== message) throw new Error('The original video message no longer exists.');
+        message.is_system = true;
+        document.querySelector(`.mes[mesid="${messageId}"]`)?.setAttribute('is_system', 'true');
         message.extra.media ??= [];
         message.extra.media.push({url,type:'video',title:opts.prompt,source:'stvg-video'});
         message.extra.media_index = message.extra.media.length - 1;
@@ -1599,7 +1601,6 @@ function bindSettings() {
     for (const [id, key] of [
         ['stvg_use_char_ref','use_char_ref'],
         ['stvg_edit_prompt','edit_prompt'],
-        ['stvg_include_in_prompt','include_in_prompt'],
     ]) {
         const el = document.getElementById(id);
         if (!el) continue;
@@ -1704,6 +1705,35 @@ function registerSlash() {
     } catch(e){ console.warn('[STVG] slash command registration failed',e); }
 }
 
+// Use the same persisted flag and DOM attribute as SillyTavern's /hide
+// command. Only standalone messages explicitly owned by this extension qualify.
+async function repairVideoContext() {
+    const c = ctx();
+    const chat = c.chat || [];
+    const changed = excludeGeneratedVideoMessages(chat);
+    for (const id of changed) {
+        document.querySelector(`.mes[mesid="${id}"]`)?.setAttribute('is_system', 'true');
+    }
+    if (changed.length) await c.saveChat?.();
+}
+
+let videoContextHooksInstalled = false;
+function installVideoContextHooks() {
+    if (videoContextHooksInstalled) return;
+    const c = ctx();
+    const events = c.eventSource;
+    const types = c.eventTypes || c.event_types || {};
+    if (!events?.on) return;
+    videoContextHooksInstalled = true;
+    const repair = async () => {
+        try { await repairVideoContext(); }
+        catch (e) { console.warn('[STVG] Could not persist excluded video messages', e); }
+    };
+    if (types.CHAT_CHANGED) events.on(types.CHAT_CHANGED, repair);
+    if (types.GENERATION_AFTER_COMMANDS) events.on(types.GENERATION_AFTER_COMMANDS, repair);
+    else if (types.GENERATION_STARTED) events.on(types.GENERATION_STARTED, repair);
+}
+
 async function init() {
     if(document.querySelector('#stvg_settings')) return;
     try {
@@ -1713,8 +1743,15 @@ async function init() {
         if (!response.ok) throw new Error(`Unable to load settings (HTTP ${response.status}).`);
         html = await response.text();
         (document.querySelector('#extensions_settings2') || document.querySelector('#extensions_settings') || document.body).insertAdjacentHTML('beforeend',html);
+        const s = settings();
+        if (Object.prototype.hasOwnProperty.call(s, 'include_in_prompt')) {
+            delete s.include_in_prompt;
+            save();
+        }
+        installVideoContextHooks();
+        await repairVideoContext().catch(e => console.warn('[STVG] Could not persist excluded video messages', e));
         bindSettings(); await loadWorkflows(); await refreshAllComfyModelSelectors(); installVideoPromptAbortHooks(); installVideoSwipeHandler(); addWand(); registerSlash();
-        console.info('[STVG] Video Generation 0.1.57 loaded');
+        console.info('[STVG] Video Generation 0.1.62 loaded');
     } catch(e){ console.error('[STVG] initialization failed',e); }
 }
 

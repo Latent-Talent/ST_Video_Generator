@@ -75,3 +75,28 @@ export function validateFirstFrameDataUrl(value) {
     if (!bytes || bytes > 12 * 1024 * 1024) throw new Error('The selected first frame is empty or exceeds the 12 MiB image limit.');
     return value;
 }
+
+// Migrate only standalone extension-generated result messages, never ordinary
+// roleplay messages, native image results, or user-uploaded videos.
+export function isGeneratedVideoMessage(message) {
+    return message?.is_user === false && message?.extra?.stvg_video === true;
+}
+
+export function excludeGeneratedVideoMessages(chat) {
+    const changed = [];
+    for (const [id, message] of (chat || []).entries()) {
+        if (isGeneratedVideoMessage(message) && message.is_system !== true) {
+            message.is_system = true;
+            changed.push(id);
+        }
+    }
+    return changed;
+}
+
+export function lastContextMessageText(chat) {
+    for (let i = (chat || []).length - 1; i >= 0; i--) {
+        const message = chat[i];
+        if (message && !message.is_system && !isGeneratedVideoMessage(message)) return String(message.mes || '');
+    }
+    return '';
+}

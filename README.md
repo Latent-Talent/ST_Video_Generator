@@ -1,3 +1,7 @@
+# v0.1.62 — Exclude generated video results from context
+
+- Always mark standalone Video Generator results as hidden from LLM context (`is_system: true`), using SillyTavern's native ghost flag. Remove the inclusion setting. Repair older extension-generated results when their chat opens and before generation; keep their video attachments and saved prompt metadata. Raw Last Message skips excluded messages. Normal chat messages and other extensions' media are unchanged.
+
 # v0.1.61 — Native Chat Completion seed handling
 
 - Remove extension-specific seed overrides; preserve native fixed and random seed behavior for both text and image prompt generation.
