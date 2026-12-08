@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {prepareVideoPromptRequest, collectChatImages, saveWorkflowFile, excludeGeneratedVideoMessages, lastContextMessageText} from '../request-utils.mjs';
+import {prepareVideoPromptRequest, collectChatImages, saveWorkflowFile, excludeGeneratedVideoMessages, lastContextMessageText, firstFramePromptContext, FIRST_FRAME_CONTINUITY} from '../request-utils.mjs';
 const marker='[STVG:unique]';
 const image=url=>({type:'image_url', image_url:{url}});
 const text=text=>({type:'text',text});
@@ -86,4 +86,34 @@ test('raw last message skips hidden messages and uncorrected generated video res
     assert.equal(lastContextMessageText(chat),'Story');
     assert.equal(lastContextMessageText(chat.slice(1)),'');
     assert.equal(lastContextMessageText([]),'');
+});
+
+test('additional instructions supplement the mode template in text-only generation', () => {
+    const result = firstFramePromptContext('Base instructions', 'selected-frame', false, '  Slow camera pan.\nKeep focus on the subject.  ');
+    assert.deepEqual(result, {instruction:'Base instructions\n\nAdditional instructions for this video prompt:\nSlow camera pan.\nKeep focus on the subject.', image:null});
+});
+test('additional instructions survive frame regeneration without overriding continuity', () => {
+    const extra = 'Slow camera pan.';
+    for (const frame of ['first-frame','replacement-frame']) {
+        const result = firstFramePromptContext('Base instructions', frame, true, extra);
+        assert.equal(result.image, frame);
+        assert.equal(result.instruction, 'Base instructions\n\nAdditional instructions for this video prompt:\n'+extra+'\n\n'+FIRST_FRAME_CONTINUITY);
+    }
+});
+test('blank instructions preserve the original behavior and do not leak to later requests', () => {
+    for (const extra of ['', '  \n\t', undefined, null]) {
+        assert.deepEqual(firstFramePromptContext('Base', 'frame', false, extra), {instruction:'Base', image:null});
+        assert.deepEqual(firstFramePromptContext('Base', 'frame', true, extra), {instruction:'Base\n\n'+FIRST_FRAME_CONTINUITY, image:'frame'});
+    }
+    assert.throws(() => firstFramePromptContext('Base', '', true, 'Extra'), /no first-frame/);
+});
+test('additional instructions reach the outgoing LLM request with or without an image', () => {
+    for (const include of [false, true]) {
+        const prompt = firstFramePromptContext('Base', 'frame', include, 'Pan left.');
+        const r = {type:'quiet', seed:42, messages:[{role:'system',content:prompt.instruction+'\n'+marker}]};
+        assert.equal(prepareVideoPromptRequest(r,marker,prompt.image), true);
+        assert.equal(r.messages[0].content,prompt.instruction);
+        assert.equal(r.seed,42);
+        assert.equal(r.messages.length,include ? 2 : 1);
+    }
 });
