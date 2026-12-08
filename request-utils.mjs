@@ -58,9 +58,11 @@ Treat the image as authoritative for visible identity, facial and bodily appeara
 - If the RP references something not visible in the image, introduce it only when physically plausible and narratively relevant.
 - Do not assume that every character mentioned in the RP is visible or present in the scene.`;
 
-export function firstFramePromptContext(instruction, frame, include) {
+export function firstFramePromptContext(instruction, frame, include, additionalInstructions = '') {
     if (include && !frame) throw new Error('Include first frame with LLM request is enabled, but no first-frame image is selected.');
-    return {instruction: include ? `${instruction}\n\n${FIRST_FRAME_CONTINUITY}` : instruction, image: include ? frame : null};
+    const extra = String(additionalInstructions ?? '').trim();
+    const combined = extra ? `${instruction}\n\nAdditional instructions for this video prompt:\n${extra}` : instruction;
+    return {instruction: include ? `${combined}\n\n${FIRST_FRAME_CONTINUITY}` : combined, image: include ? frame : null};
 }
 
 export function shouldRegenerateForFrame(mode, previous, next, regenerate, include) {
