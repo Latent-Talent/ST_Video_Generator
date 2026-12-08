@@ -1,3 +1,7 @@
+# v0.1.63 — Additional LLM instructions for video prompts
+
+- The first Prepare Video Prompt dialog now offers an optional multiline field to guide the LLM for the current video. Guidance supplements the mode template and is retained when a changed first frame triggers prompt regeneration. Blank guidance preserves existing behavior. It is not saved to settings or used for raw/custom prompts or video-only rerolls.
+
 # v0.1.62 — Exclude generated video results from context
 
 - Always mark standalone Video Generator results as hidden from LLM context (`is_system: true`), using SillyTavern's native ghost flag. Remove the inclusion setting. Repair older extension-generated results when their chat opens and before generation; keep their video attachments and saved prompt metadata. Raw Last Message skips excluded messages. Normal chat messages and other extensions' media are unchanged.
