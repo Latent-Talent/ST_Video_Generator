@@ -379,12 +379,12 @@ async function quietGenerate(instruction, quietImage = null) {
 function lastMessageText() {
     return lastContextMessageText(ctx().chat || []);
 }
-async function promptForMode(mode, custom='', firstFrameUrl='', includeFirstFrameWithRequest=Boolean(firstFrameUrl)) {
+async function promptForMode(mode, custom='', firstFrameUrl='', includeFirstFrameWithRequest=Boolean(firstFrameUrl), additionalInstructions='') {
     if (mode === 'free') return custom.trim();
     const configured = getModeInstruction(mode);
     if (configured === '__RAW_LAST__') return lastMessageText();
     const instruction = expandInstructionVariables(configured || custom);
-    const context = firstFramePromptContext(instruction, firstFrameUrl, includeFirstFrameWithRequest);
+    const context = firstFramePromptContext(instruction, firstFrameUrl, includeFirstFrameWithRequest, additionalInstructions);
     return await quietGenerate(context.instruction, context.image);
 }
 
@@ -1017,9 +1017,10 @@ async function askPromptSourceInputs(mode='free') {
     let selectedDuration = Number(s.duration);
     let selectedMegapixels = Number(s.megapixels);
     let includeFirstFrameWithRequest = true;
+    let additionalInstructions = '';
 
     if (!(c.Popup && c.POPUP_TYPE)) {
-        return { firstFrameUrl: picked, charRefUrl: charRef, duration: Number(s.duration), megapixels: Number(s.megapixels), includeFirstFrameWithRequest: Boolean(picked) };
+        return { firstFrameUrl: picked, charRefUrl: charRef, duration: Number(s.duration), megapixels: Number(s.megapixels), includeFirstFrameWithRequest: Boolean(picked), additionalInstructions };
     }
 
     const modeLabels = {
@@ -1032,9 +1033,15 @@ async function askPromptSourceInputs(mode='free') {
 
     const html = `<div id="stvg_prompt_source_dialog" class="stvg-generation-dialog">
       <div class="stvg-generation-title">Prepare Video Prompt${modeLabels[mode] ? `: ${esc(modeLabels[mode])}` : ''}</div>
-      <div class="stvg-note">Choose the first frame and whether that image should also be sent to the LLM that creates the video prompt.</div>
+      <div class="stvg-note">Optionally guide the LLM with extra instructions, choose the first frame, and decide whether to include that image in the LLM request.</div>
       <div class="stvg-generation-grid">
         <section class="stvg-generation-main">
+          <div class="stvg-dialog-field-block">
+            <label class="stvg-dialog-label">Additional LLM instructions (optional)
+              <textarea id="stvg_source_additional_instructions" class="text_pole" rows="4" placeholder="Describe desired action, camera movement, framing, pacing, or details to emphasize."></textarea>
+            </label>
+            <div class="stvg-note">Adds guidance to the LLM for this video only. Leave blank to use the normal prompt template.</div>
+          </div>
           <div class="stvg-dialog-field-block">
             <div class="stvg-dialog-field-title">First frame</div>
             <select id="stvg_source_first_mode" class="text_pole">
@@ -1072,7 +1079,12 @@ async function askPromptSourceInputs(mode='free') {
 
     let picking = false;
     const p = new c.Popup(html, c.POPUP_TYPE.CONFIRM, '', {
-        onClosing: popup => !accepted(popup.result) || !picking,
+        onClosing: popup => {
+            if (!accepted(popup.result)) return true;
+            if (picking) return false;
+            additionalInstructions = p.dlg.querySelector('#stvg_source_additional_instructions')?.value.trim() || '';
+            return true;
+        },
         okButton: 'Generate prompt',
         cancelButton: 'Cancel',
         wide: true,
@@ -1165,6 +1177,7 @@ async function askPromptSourceInputs(mode='free') {
         duration: selectedDuration,
         megapixels: selectedMegapixels,
         includeFirstFrameWithRequest: Boolean(picked) && includeFirstFrameWithRequest,
+        additionalInstructions,
     };
 }
 
@@ -1183,6 +1196,7 @@ async function runGeneration(mode='free', custom='') {
         let initialFirstFrameUrl = lastChatImage()?.url || '';
         let initialCharRefUrl = settings().use_char_ref ? characterImageUrl() : '';
         let includeFirstFrameWithRequest = false;
+        let additionalInstructions = '';
 
         // For LLM-generated prompts, select the visual inputs BEFORE invoking the
         // LLM so the very first prompt request sees the exact first frame chosen
@@ -1193,6 +1207,7 @@ async function runGeneration(mode='free', custom='') {
             initialFirstFrameUrl = sourceInputs.firstFrameUrl || '';
             initialCharRefUrl = sourceInputs.charRefUrl || '';
             includeFirstFrameWithRequest = Boolean(sourceInputs.includeFirstFrameWithRequest);
+            additionalInstructions = sourceInputs.additionalInstructions || '';
 
             // Apply the selected generation values before promptForMode() so
             // {duration} expansion uses the value chosen in this dialog.
@@ -1213,7 +1228,7 @@ async function runGeneration(mode='free', custom='') {
         }
 
         assertChat(origin);
-        const prompt = await promptForMode(mode, custom, initialFirstFrameUrl, includeFirstFrameWithRequest);
+        const prompt = await promptForMode(mode, custom, initialFirstFrameUrl, includeFirstFrameWithRequest, additionalInstructions);
         assertChat(origin);
         clearGenerationStatus(statusToast);
         statusToast = null;
@@ -1227,6 +1242,7 @@ async function runGeneration(mode='free', custom='') {
             initialCharRefUrl,
             true,
             includeFirstFrameWithRequest,
+            additionalInstructions,
         );
         if (!opts?.prompt) return;
 
@@ -1254,7 +1270,7 @@ async function runGeneration(mode='free', custom='') {
     }
 }
 
-async function askInputs(prompt, mode='free', custom='', initialFirstFrameUrl='', initialCharRefUrl=null, regeneratePromptOnFirstFrameChange=true, includeFirstFrameWithRequest=false) {
+async function askInputs(prompt, mode='free', custom='', initialFirstFrameUrl='', initialCharRefUrl=null, regeneratePromptOnFirstFrameChange=true, includeFirstFrameWithRequest=false, additionalInstructions='') {
     const s=settings();
     let first=initialFirstFrameUrl || '';
     let charRef=initialCharRefUrl !== null ? initialCharRefUrl : (s.use_char_ref ? characterImageUrl() : '');
@@ -1355,7 +1371,7 @@ async function askInputs(prompt, mode='free', custom='', initialFirstFrameUrl=''
             refresh();
             if (shouldRegenerateForFrame(mode, previous.picked, picked, regeneratePromptOnFirstFrameChange, includeFirstFrameWithRequest)) {
                 status = showGenerationStatus('Regenerating video prompt from the selected first frame…');
-                const regenerated = await promptForMode(mode, custom, picked, includeFirstFrameWithRequest && Boolean(picked));
+                const regenerated = await promptForMode(mode, custom, picked, includeFirstFrameWithRequest && Boolean(picked), additionalInstructions);
                 if (!regenerated) throw new Error('The LLM returned an empty prompt.');
                 if (!closed) promptEl.value = regenerated;
             }
@@ -1404,7 +1420,7 @@ async function showVideoGenerationHelp() {
         <h4>Image inputs</h4>
         <p>Before generation you can use the last image in chat, select another chat image as the first frame, and optionally use the character portrait as a reference image.</p>
         <h4>Prompt templates</h4>
-        <p>The <b>Video Prompt Templates</b> drawer contains the LLM instructions for each generation mode. Use <code>{duration}</code> in those instructions to insert the selected duration in seconds.</p>
+        <p>The <b>Video Prompt Templates</b> drawer contains the LLM instructions for each generation mode. Use <code>{duration}</code> in those instructions to insert the selected duration in seconds. The first prompt preparation dialog also accepts optional additional LLM instructions for the current video, including first-frame prompt regeneration, without modifying saved templates.</p>
         <h4>ComfyUI workflow placeholders</h4>
         <p>Edit the selected workflow to place tokens such as <code>%prompt%</code>, <code>%duration%</code>, <code>%first_frame_base64%</code>, and <code>%char_ref_base64%</code> where your workflow expects them.</p>
         <p>You can also use the slash command <code>/video</code> or <code>/vid</code>.</p>
@@ -1751,7 +1767,7 @@ async function init() {
         installVideoContextHooks();
         await repairVideoContext().catch(e => console.warn('[STVG] Could not persist excluded video messages', e));
         bindSettings(); await loadWorkflows(); await refreshAllComfyModelSelectors(); installVideoPromptAbortHooks(); installVideoSwipeHandler(); addWand(); registerSlash();
-        console.info('[STVG] Video Generation 0.1.62 loaded');
+        console.info('[STVG] Video Generation 0.1.63 loaded');
     } catch(e){ console.error('[STVG] initialization failed',e); }
 }
 
